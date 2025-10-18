@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Global Currency Converter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #dbeafe, #f3e8ff 80%);
+      padding: 40px;
+    }
+    .converter {
+      max-width: 435px;
+      background: #fff;
+      padding: 28px;
+      border-radius: 14px;
+      margin: auto;
+      border: 3px solid #7dd3fc;
+      box-sizing: border-box; /* Ensures border and padding are inside width */
+      box-shadow: 0 4px 20px #b6b6de25, 0 1.5px 11px #fff8;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    h2 {
+      color: #6366f1;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .input-row input,
+    .input-row select {
+      font-size: 17px;
+      border-radius: 7px;
+      border: 1.5px solid #cbd5e1;
+      background: #f0fdfd;
+      box-sizing: border-box;
+      padding-left: 12px;
+      padding-right: 12px;
+      height: 44px;
+      width: 0;
+      flex: 1 1 0;
+      margin: 0;
+      appearance: none;
+    }
+    .input-row input {
+      min-width: 72px;
+      max-width: 110px;
+    }
+    .arrow {
+      align-self: center;
+      padding: 0 5px;
+      font-size: 23px;
+      color: #6366f1;
+    }
+    .buttons-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+    button {
+      flex: 1 1 0;
+      padding: 12px 0;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(90deg, #38bdf8, #6366f1 80%);
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #6366f1, #38bdf8 70%);
+    }
+    .result {
+      margin-top: 18px;
+      padding: 15px;
+      border-radius: 10px;
+      background: linear-gradient(120deg, #bbf7d0 60%, #fef9c3 140%);
+      box-shadow: 0 1px 8px #bef26450;
+      color: #166534;
+      font-size: 21px;
+      font-weight: bold;
+      letter-spacing: .01em;
+      text-align: center;
+      border: 2px solid #a7f3d0;
+      min-height: 38px;
+    }
+    #lastUpdated {
+      font-size:12px;
+      color: #64748b;
+      margin-top: 9px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="converter">
+    <h2>Currency Converter</h2>
+    <div class="input-row">
+      <input type="number" id="amount" placeholder="Amount" min="0" />
+      <select id="from"></select>
+      <span class="arrow">&#8594;</span>
+      <select id="to"></select>
+    </div>
+    <div class="buttons-row">
+      <button onclick="convert()">Convert</button>
+      <button onclick="updateRates()">Update Rates</button>
+    </div>
+    <div class="result" id="result"></div>
+    <div id="lastUpdated"></div>
+  </div>
+  <script>
+    const currencyList = [
+      "USD", "EUR", "JPY", "GBP", "AUD", "CAD", "CHF", "CNY", "INR", "BRL", "ZAR"
+    ];
+    let rates = {};
+
+    function populateDropdowns() {
+      const from = document.getElementById('from');
+      const to = document.getElementById('to');
+      currencyList.forEach(currency => {
+        let option1 = document.createElement('option');
+        option1.value = currency; option1.text = currency;
+        from.appendChild(option1);
+
+        let option2 = document.createElement('option');
+        option2.value = currency; option2.text = currency;
+        to.appendChild(option2);
+      });
+      from.value = "USD";
+      to.value = "EUR";
+    }
+
+    async function updateRates() {
+      document.getElementById('result').innerText = 'Updating exchange rates...';
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        const data = await res.json();
+        rates = data.rates;
+        const lastUpdate = new Date().toLocaleString();
+        document.getElementById('result').innerText = 'Exchange rates updated!';
+        document.getElementById('result').style.color = "#166534";
+        document.getElementById('lastUpdated').innerText = "Last updated: " + lastUpdate;
+      } catch (e) {
+        document.getElementById('result').innerText = "Failed to update rates.";
+        document.getElementById('result').style.color = "#be123c";
+      }
+    }
+
+    async function convert() {
+      document.getElementById('result').style.color = "#166534";
+      if (!Object.keys(rates).length) await updateRates();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      if (!amount || !rates[from] || !rates[to]) {
+        document.getElementById('result').innerText = 'Enter a valid amount and select currencies.';
+        document.getElementById('result').style.color = "#be123c";
+        return;
+      }
+      const baseAmount = amount / rates[from];
+      const converted = baseAmount * rates[to];
+      document.getElementById('result').innerText = `${amount} ${from} = ${converted.toFixed(2)} ${to}`;
+    }
+
+    populateDropdowns();
+    updateRates();
+  </script>
+</body>
+</html>
